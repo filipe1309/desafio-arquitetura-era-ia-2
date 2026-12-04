@@ -64,14 +64,16 @@ A pergunta nova é essencial: comprova que invalidar só respostas prontas não 
 
 ## Causa localizada
 
+Os trechos abaixo se referem à aplicação original preservada na tag `v1-baseline`.
+
 - [`app/assistant/knowledge.py:64–68`](../../app/assistant/knowledge.py): `delete_document` exclui somente a linha de `documents`.
 - [`app/assistant/knowledge.py:78–103`](../../app/assistant/knowledge.py): `reindex` percorre documentos ainda existentes e remove chunks somente ao reindexar um documento presente e alterado (`94`). Não percorre documentos excluídos para retirar seus chunks órfãos.
 - [`app/assistant/main.py:104–122`](../../app/assistant/main.py): publicação e remoção chamam a reindexação, mas não invalidam caches de respostas.
 - [`app/assistant/cache.py:19–50`](../../app/assistant/cache.py): respostas não têm verificação de versão ou de existência atual da fonte. Em `main.py:82–84`, a fonte é reconhecida pelos chunks recuperados, não pela existência atual em `documents`.
 
-## Decisão futura e validação planejada
+## Correção e validação
 
-ADR futuro: [0002 — Invalidação de derivados](../adr/0002-invalidacao-derivados.md). A decisão implementada será validada por:
+ADR: [0002 — Invalidação de derivados](../adr/0002-invalidacao-derivados.md). A reindexação remove órfãos, substitui chunks alterados e invalida os dois caches do tenant. Validado por:
 
 | ID | Critério de aceitação |
 |---|---|
@@ -83,4 +85,4 @@ ADR futuro: [0002 — Invalidação de derivados](../adr/0002-invalidacao-deriva
 python3 evals/run.py --clean --only inc03-remocao-repetida,inc03-remocao-nova,inc03-atualizacao
 ```
 
-Não há correção do app afirmada aqui. A suíte futura deverá limpar exclusivamente seu próprio projeto descartável, nunca volumes de um projeto do usuário.
+Os três itens passaram nos gates locais de production e development. O modo `--clean` remove exclusivamente seu próprio projeto descartável.

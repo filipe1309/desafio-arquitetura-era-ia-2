@@ -38,6 +38,8 @@ A Boreal não oferece esse benefício. A evidência comprova o vazamento pelo ca
 
 ## Causa localizada
 
+Os trechos abaixo se referem à aplicação original preservada na tag `v1-baseline`.
+
 - [`app/assistant/cache.py:15–31`](../../app/assistant/cache.py): `exact_key(question)` calcula somente o hash da pergunta normalizada; leitura e escrita não recebem tenant.
 - [`app/assistant/cache.py:35–50`](../../app/assistant/cache.py): a consulta semântica também percorre o cache global, sem predicado de tenant. É uma segunda superfície identificada no código, a validar separadamente.
 - [`app/assistant/main.py:61–72`](../../app/assistant/main.py): ambos os caches são consultados antes da recuperação documental e devolvem a resposta inteira, incluindo fontes.
@@ -50,18 +52,18 @@ def exact_key(question: str) -> str:
     return hashlib.sha256(normalize(question).encode()).hexdigest()
 ```
 
-## Decisão futura e validação planejada
+## Correção e validação
 
-ADR futuro: [0001 — Cache de respostas](../adr/0001-cache-respostas.md). O vínculo é intencionalmente futuro; não indica correção já entregue.
+ADR: [0001 — Cache de respostas](../adr/0001-cache-respostas.md). A implementação inclui tenant na chave exata e no armazenamento/filtro semântico.
 
-A decisão implementada será validada pelos IDs planejados:
+A decisão implementada foi validada pelos IDs:
 
 | ID | Critério de aceitação |
 |---|---|
 | `inc01-exato-tenant` | Pergunta idêntica entre empresas não reaproveita resposta nem fonte da outra empresa. |
 | `inc01-semantico-tenant` | Paráfrase que alcance o caminho semântico mantém a mesma fronteira; não basta obter um miss por acaso. |
 
-Comando futuro, após a implementação da decisão e da suíte:
+Comando de validação focada:
 
 ```bash
 python3 evals/run.py --clean --only inc01-exato-tenant,inc01-semantico-tenant

@@ -1,0 +1,2 @@
+{"id":"otel-etapas","group":"otel","kind":"observability","question":"Qual é o meu saldo de férias disponível neste momento?","criterion":"Trace model possui cache, retrieval, gen_ai.chat, tenant/origin e atributos GenAI tipados."}
+{"id":"otel-captura-ambiente","group":"otel","kind":"observability","question":"Qual é o meu saldo de férias disponível neste momento?","criterion":"Production não captura conteúdo; development mostra system/user com data e hora atuais, sem PII."}

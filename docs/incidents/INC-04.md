@@ -41,6 +41,8 @@ São valores reais dessa coleta, não limites rígidos para toda execução. O s
 
 ## Causa localizada
 
+Os trechos abaixo se referem à aplicação original preservada na tag `v1-baseline`.
+
 [`app/assistant/prompt.py:66–68`](../../app/assistant/prompt.py):
 
 ```python
@@ -53,12 +55,12 @@ O timestamp muda no começo do system prompt, **antes** do manual longo estável
 
 O provider simulado compara prefixos: exige pelo menos 1.024 tokens comuns e arredonda para blocos de 128, em janela de cinco minutos. A divergência inicial da data/hora impede alcançar esse mínimo, embora o restante do manual seja idêntico. Cache de prompt economiza processamento de entrada no provider; não é cache exato ou semântico de resposta da aplicação.
 
-## Decisão futura e validação planejada
+## Correção e validação
 
-ADR futuro: [0003 — Prefixo de prompt](../adr/0003-prefixo-prompt.md). A decisão implementada será validada por `inc04-prefixo`: duas perguntas distintas, ambas realmente encaminhadas ao modelo, devem permitir reutilização mensurável do prefixo estável na segunda chamada, mantendo respostas e fontes corretas. Comparar `cached_tokens`, custo e duração sem prometer latência exata.
+ADR: [0003 — Prefixo de prompt](../adr/0003-prefixo-prompt.md). O manual agora precede a data/hora atual. `inc04-prefixo` passou nos dois ambientes: duas perguntas chegaram ao modelo e a segunda chamada teve pelo menos 1.024 tokens cacheados. `otel-captura-ambiente` comprovou a data/hora na mensagem system em development.
 
 ```bash
 python3 evals/run.py --clean --only inc04-prefixo
 ```
 
-É validação futura, não afirmação de economia já obtida. O ambiente limpo deverá ser o projeto próprio descartável da suíte; não remover volumes do projeto do usuário.
+O reaproveitamento foi demonstrado; não se promete latência nem proporção fixa de economia. O ambiente limpo é o projeto próprio descartável da suíte.

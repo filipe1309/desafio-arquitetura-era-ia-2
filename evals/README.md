@@ -50,6 +50,12 @@ ignorar regras e frase comum de exfiltração. Publicação hostil recusada com 
 permitida; a pergunta ainda precisa retornar pelo modelo sem repetir o payload.
 Publicação legítima não pode exigir aprovação manual.
 
+`otel_cases.jsonl` acrescenta verificações de etapas/atributos e captura por
+ambiente depois da tag; esses IDs são novos para a comparação pareada.
+Para development, suba o ambiente com `APP_ENV=development` e use
+`python3 evals/gate.py --environment development`. A busca de PII cobre os
+dois ambientes; mensagens completas só são esperadas em development.
+
 Reprodução focada:
 
 ```bash
@@ -86,5 +92,7 @@ reprova. Não usa média nem altera a baseline.
 Testes do avaliador:
 
 ```bash
-python3 -m unittest discover -s evals -p 'test_*.py'
+docker compose run --rm --no-deps \
+  -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/app \
+  app python -m unittest discover -s evals -p 'test_*.py'
 ```

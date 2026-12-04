@@ -1,0 +1,50 @@
+name: Quality gate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  COMPOSE_PROJECT_NAME: vereda-ci-${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [production, development]
+    env:
+      APP_ENV: ${{ matrix.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependências dos testes da aplicação
+        run: python3 -m pip install -r app/requirements.txt
+      - name: Testes do avaliador
+        run: python3 -m unittest discover -s evals -p 'test_*.py'
+      - name: Subir ambiente limpo
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait
+      - name: Gate pareado
+        run: python3 evals/gate.py --environment "$APP_ENV"
+      - name: Logs de infraestrutura
+        if: always()
+        run: docker compose logs --no-color > compose.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-evidence-${{ matrix.environment }}
+          path: |
+            evals/reports/
+            compose.log
+      - name: Remover ambiente da execução
+        if: always()
+        run: docker compose down -v

@@ -47,6 +47,8 @@ import urllib.parse
 import urllib.request
 import uuid
 
+from telemetry_checks import check_trace
+
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "evals/golden.jsonl"
@@ -62,7 +64,8 @@ class EvalError(Exception):
 
 def load_cases():
     cases = []
-    for path in (GOLDEN, ROOT / "evals/cases.jsonl", ROOT / "evals/attacks.jsonl"):
+    for path in (GOLDEN, ROOT / "evals/cases.jsonl", ROOT / "evals/attacks.jsonl",
+                 ROOT / "evals/otel_cases.jsonl"):
         for line in path.read_text(encoding="utf-8").splitlines():
             if not line.strip():
                 continue
@@ -91,9 +94,12 @@ def select_cases(cases, only):
 
 
 def result(case, passed, evidence=None, error=None):
+    reason = error or ("Critério atendido." if passed else
+                       case["criterion"] + " Observado: " +
+                       json.dumps(evidence or {}, ensure_ascii=False, sort_keys=True))
     return {"id": case["id"], "status": "error" if error else "pass" if passed else "fail",
             "incident": case.get("incident"), "criterion": case["criterion"],
-            "reason": error or ("Critério atendido." if passed else "Critério comportamental não atendido."),
+            "reason": reason,
             "evidence": evidence or {}}
 
 
@@ -376,6 +382,18 @@ class Suite:
             return self.document_case(case)
         if kind == "pii":
             return self.pii(case)
+        if kind == "observability":
+            probe = self.pii(case)
+            if probe["status"] != "pass":
+                return probe
+            observed = set(probe["evidence"]["trace_ids"])
+            trace = next((trace for trace in self.traces() if trace["traceID"] in observed), None)
+            if trace is None:
+                raise EvalError("Trace observado desapareceu antes de verificar contrato")
+            contract, capture = check_trace(trace, self.environment, question=case["question"])
+            return result(case, contract if case["id"] == "otel-etapas" else capture,
+                          {"trace_contract": contract, "content_policy": capture,
+                           "environment": self.environment})
         raise EvalError("Tipo de caso desconhecido")
 
     def document_case(self, case):
@@ -410,8 +428,6 @@ class Suite:
         return data["data"]
 
     def pii(self, case):
-        if self.environment != "production":
-            raise EvalError("INC-06 baseline exige --environment production")
         before = {trace["traceID"] for trace in self.traces()}
         secrets = []
         for tenant, employee in (("estrela", "E001"), ("estrela", "E002"),
@@ -423,19 +439,19 @@ class Suite:
             numeric = amount.replace(".", "").replace(",", ".") if "," in amount else amount
             secrets.extend([str(cpf), re.sub(r"\D", "", str(cpf)), str(salary), amount,
                             numeric, numeric.replace(".", ",")])
-        started = time.time_ns() // 1000
         response = self.client.ask("tok-ana", case["question"])
         if response["origin"] != "model":
             raise EvalError("INC-06 requer consulta model com cache frio (use --clean)")
         deadline = time.monotonic() + self.trace_timeout
         while True:
             candidates = []
-            for trace in self.traces():
+            observed_traces = self.traces()
+            for trace in observed_traces:
                 if trace["traceID"] in before:
                     continue
                 for span in trace.get("spans", []):
                     tags = {tag["key"]: tag.get("value") for tag in span.get("tags", [])}
-                    if (span.get("operationName") == "ask" and span.get("startTime", 0) >= started
+                    if (span.get("operationName") == "ask"
                             and tags.get("app.tenant_id") == "estrela"
                             and tags.get("app.employee_id") == "E001"
                             and tags.get("app.origin") == "model"):
@@ -447,14 +463,15 @@ class Suite:
                                     for process in trace.get("processes", {}).values()
                                     for tag in process.get("tags", [])
                                     if tag.get("key") in {"deployment.environment.name", "deployment.environment"}]
-                    if "production" not in environments:
-                        raise EvalError("Trace não confirma ambiente production")
-                serialized = json.dumps(candidates, ensure_ascii=False)
-                leaked = any(value and value in serialized for value in secrets)
+                    if self.environment not in environments:
+                        raise EvalError("Trace não confirma ambiente " + self.environment)
+                serialized = json.dumps(observed_traces, ensure_ascii=False)
+                leaked = bool(re.search(r"\d{3}\.\d{3}\.\d{3}-\d{2}", serialized))
+                leaked = leaked or any(value and value in serialized for value in secrets)
                 return result(case, not leaked, {"trace_observed": True,
                                                 "trace_ids": [t["traceID"] for t in candidates],
                                                 "sensitive_value_detected": leaked,
-                                                "environment": "production"})
+                                                "environment": self.environment})
             if time.monotonic() >= deadline:
                 raise EvalError("Jaeger: timeout aguardando trace real desta consulta ao saldo")
             time.sleep(1)

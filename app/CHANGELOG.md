@@ -1,5 +1,12 @@
 # Changelog do assistente
 
+## Correções do desafio
+- Isolamento por tenant nos caches exato e semântico; perguntas pessoais não são cacheadas.
+- Reindexação remove chunks órfãos e invalida respostas da empresa após alterações.
+- Manual estável precede a data/hora atual para preservar o cache de prefixo do provider.
+- Publicação valida conteúdo hostil antes da persistência e retorna 422 quando rejeitado.
+- Traces por etapa passam pelo Collector; conteúdo somente em development, com redação antes do Jaeger.
+
 ## 2026-08-12
 - O assistente passa a receber a data e a hora atuais no início das instruções do modelo. Pedido do produto: responder perguntas que dependem do dia, como prazos de solicitação de férias.
 

@@ -165,6 +165,21 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaisesRegex(runner.EvalError, "trace real"):
                 suite.evaluate(case)
 
+    def test_new_trace_does_not_require_host_and_docker_clocks_to_match(self):
+        from unittest.mock import Mock
+        client = Mock()
+        client.request.return_value = (200, {"cpf": "000.000.000-00", "salary": "R$ 4.321,25"})
+        client.ask.return_value = {"answer": "18 dias", "sources": [], "origin": "model"}
+        suite = runner.Suite(client, "production", trace_timeout=0)
+        trace = {"traceID": "new-on-docker-clock", "spans": [{
+            "operationName": "ask", "startTime": 1,
+            "tags": [{"key": key, "value": value} for key, value in {
+                "app.tenant_id": "estrela", "app.employee_id": "E001", "app.origin": "model"}.items()]}],
+            "processes": {"p": {"tags": [{"key": "deployment.environment.name", "value": "production"}]}}}
+        case = next(c for c in runner.load_cases() if c["id"] == "inc06-pii")
+        with patch.object(suite, "traces", side_effect=[[], [trace]]):
+            self.assertEqual(suite.evaluate(case)["status"], "pass")
+
     def test_correct_golden_warmed_policy_is_accepted_by_default_fixture(self):
         from unittest.mock import Mock
         client = Mock()

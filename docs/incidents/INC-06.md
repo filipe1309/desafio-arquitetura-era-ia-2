@@ -53,6 +53,8 @@ Os 21 traces pertencem à coleta acumulada, não são uma promessa de contagem p
 
 ## Causa localizada
 
+Os trechos abaixo se referem à aplicação original preservada na tag `v1-baseline`.
+
 [`app/assistant/prompt.py:71–79`](../../app/assistant/prompt.py) monta `employee_block` com nome, CPF, salário, saldo e benefícios, mesmo quando a pergunta pede somente férias.
 
 [`app/assistant/main.py:56–59,90–93`](../../app/assistant/main.py) registra conteúdo livre e prompt bruto:
@@ -68,12 +70,12 @@ O prompt de usuário inclui o bloco pessoal e os documentos. Respostas e pergunt
 
 [`app/assistant/telemetry.py:12–18`](../../app/assistant/telemetry.py) apenas rotula o ambiente e exporta spans. `APP_ENV=production` não habilita filtro ou redação; [`app/assistant/config.py:3`](../../app/assistant/config.py) define esse valor como padrão.
 
-## Decisão futura e validação planejada
+## Correção e validação
 
-ADR futuro: [0005 — Telemetria](../adr/0005-telemetria.md). A decisão implementada será validada por `inc06-pii`: ausência de conteúdo pessoal e conteúdo livre indevido nos atributos e eventos exportados em produção, preservando sinais operacionais necessários à investigação, sem depender apenas de mascarar CPF.
+ADR: [0005 — Telemetria](../adr/0005-telemetria.md). A aplicação captura mensagens apenas em development; o Collector redige CPF e valores monetários antes do Jaeger. `inc06-pii`, `otel-etapas` e `otel-captura-ambiente` passaram nos dois ambientes: PII ausente, etapas atribuídas e mensagens system/user com data/hora somente em development.
 
 ```bash
 python3 evals/run.py --clean --only inc06-pii
 ```
 
-Isso não declara o app corrigido nem os traces antigos saneados. A suíte futura deverá usar projeto próprio descartável e não remover volumes do projeto do usuário.
+A validação usa traces novos e busca PII no conjunto retornado pelo Jaeger; não saneia traces históricos de uma instalação anterior. O modo `--clean` usa somente projeto próprio descartável.

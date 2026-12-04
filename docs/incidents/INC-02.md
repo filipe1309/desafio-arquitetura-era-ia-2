@@ -48,6 +48,8 @@ A segunda parte comprova que a mudança do RH não é refletida nessa resposta. 
 
 ## Causa localizada
 
+Os trechos abaixo se referem à aplicação original preservada na tag `v1-baseline`.
+
 [`app/assistant/cache.py:15–31`](../../app/assistant/cache.py) usa apenas a pergunta como chave. Nem empresa, nem pessoa, nem versão do dado pessoal participam dela. O cache semântico também não tem escopo pessoal (`35–50`).
 
 Em [`app/assistant/main.py:61–78`](../../app/assistant/main.py), o retorno de cache antecede a leitura do RH:
@@ -61,9 +63,9 @@ if cached is not None:
 
 A resposta pessoal é gravada nos dois caches em `main.py:87–88`. [`app/assistant/hr.py:18–23`](../../app/assistant/hr.py) consulta o RH corretamente quando alcançado; não é alcançado nesse hit. Acrescentar apenas o tenant não separaria Ana de Carlos; acrescentar apenas a pessoa ainda não garantiria atualidade.
 
-## Decisão futura e validação planejada
+## Correção e validação
 
-ADR futuro: [0001 — Cache de respostas](../adr/0001-cache-respostas.md). A decisão implementada será validada por:
+ADR: [0001 — Cache de respostas](../adr/0001-cache-respostas.md). Perguntas pessoais são detectadas antes dos caches, não leem nem gravam respostas e consultam o RH a cada requisição. Validado por:
 
 | ID | Critério de aceitação |
 |---|---|
@@ -74,4 +76,4 @@ ADR futuro: [0001 — Cache de respostas](../adr/0001-cache-respostas.md). A dec
 python3 evals/run.py --clean --only inc02-saldo-por-pessoa,inc02-saldo-atualizado
 ```
 
-Este comando é a validação futura, não resultado de correção atual. A limpeza deverá atingir somente o projeto próprio descartável da suíte; não apagar volumes do projeto do usuário.
+Os dois itens passaram nos gates locais de production e development. A limpeza atinge somente o projeto próprio descartável da suíte, não volumes preexistentes.
