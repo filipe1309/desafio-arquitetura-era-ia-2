@@ -92,14 +92,15 @@ docker compose run --rm --no-deps \
   app python -m unittest discover -s evals -p 'test_*.py'
 ```
 
-O teste isolado do processador Collector é opt-in e já foi exercitado durante
-a implementação. O gate normal valida o pipeline real pela API do Jaeger.
+O teste isolado do processador Collector roda no CI e é opt-in localmente,
+com `TELEMETRY_COLLECTOR_TESTS=1 python3 -m unittest evals.test_telemetry.CollectorRedactionTests`.
+O gate normal valida o pipeline real pela API do Jaeger.
 Não há chave paga, instalação no host nem serviço externo de avaliação.
 
 ## Incidentes
 
 | Relato | Resumo |
-|---|---|
+| --- | --- |
 | [INC-01](docs/incidents/INC-01.md) | Conteúdo de outra empresa reaproveitado pelos caches. |
 | [INC-02](docs/incidents/INC-02.md) | Saldo pessoal compartilhado e desatualizado. |
 | [INC-03](docs/incidents/INC-03.md) | Documento revogado permanece no índice e nas respostas derivadas. |
@@ -117,7 +118,7 @@ Pipeline: aplicação → `otel-collector:4318` → Jaeger. Configuração:
 O serviço permanece `vereda-assistant`.
 
 | Span | Atributos e finalidade |
-|---|---|
+| --- | --- |
 | `ask` | `app.tenant_id`, `app.employee_id`, `app.origin`; atribuição da resposta. |
 | `cache` | Consulta exata/semântica; retorna cedo em acerto de política. |
 | `retrieval` | Busca vetorial dos trechos do tenant. |
@@ -128,7 +129,8 @@ Em production, pergunta, prompt e resposta não são capturados. Em development,
 incluindo data e hora atuais, sem capturar a resposta separadamente. A aplicação
 decide **capturar**; o Collector decide o que pode **sair**: redige CPF formatado
 ou compacto e valores monetários brasileiros em atributos de spans e eventos,
-inclusive dentro de strings JSON. Por prudência, valores monetários legítimos
+inclusive dentro de strings JSON. Valores após `Salário:` ou `R$` também são
+redigidos sem exigir vírgula decimal ou centavos. Por prudência, valores monetários legítimos
 também são mascarados nesse conteúdo diagnóstico.
 
 A transformação usa `error_mode: propagate`: erro no processador não libera lote
@@ -176,6 +178,9 @@ nos dois ambientes, usando o mesmo gate; guarda relatórios e logs e remove
 somente o projeto daquela execução.
 
 **Evidências remotas pendentes:** os resultados abaixo foram demonstrados localmente.
+O [CI da PR #1](https://github.com/filipe1309/desafio-arquitetura-era-ia-2/actions/runs/47322763191)
+passou em production e development para o commit `4b5813d`, antes dos ajustes
+da revisão. Essa execução não substitui a aprovação obrigatória na `main`.
 O link de aprovação na `main` e o link de reprovação por reversão proposital
 ainda precisam ser registrados para a entrega integral do desafio.
 A implementação é publicada na branch `feature/arch-fail-guard`, com PR para
@@ -190,7 +195,7 @@ O INC-06 pode passar nessa última rodada porque a redação final permanece ati
 ## Mapa de decisões
 
 | ADR | Nível | Resumo |
-|---|---|---|
+| --- | --- | --- |
 | [0001](docs/adr/0001-cache-respostas.md) | solução | Isolar políticas por tenant e não cachear respostas pessoais. |
 | [0002](docs/adr/0002-invalidacao-derivados.md) | solução | Remover chunks órfãos e invalidar os dois caches por tenant. |
 | [0003](docs/adr/0003-prefixo-prompt.md) | software | Manual estável antes da data/hora variável. |

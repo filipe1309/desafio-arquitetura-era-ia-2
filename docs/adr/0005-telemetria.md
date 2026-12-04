@@ -25,7 +25,10 @@ Não se captura resposta separadamente. `ask`, `cache`, `retrieval` e
 
 A aplicação exporta somente para o Collector, que redige CPF formatado/compacto
 e valores monetários brasileiros em atributos de spans e eventos, inclusive
-mensagens serializadas, e exporta para o Jaeger. `error_mode: propagate`
+mensagens serializadas, e exporta para o Jaeger. Valores após `Salário:` ou
+`R$` também são redigidos quando inteiros ou com ponto decimal, pois o RH
+aceita atualizar o salário sem impor a máscara monetária brasileira.
+`error_mode: propagate`
 impede exportar lote sem redação se a transformação falhar.
 
 ## Consequências
@@ -42,8 +45,9 @@ alertas nem exporter de debug com conteúdo.
 `otel-etapas` valida spans e quatro atributos GenAI; `otel-captura-ambiente`
 valida ausência de conteúdo em production e mensagens com timestamp em development.
 Os gates completos passaram nos dois ambientes. `test_telemetry.py` também
-exercitou o processador real com fixture sintético e valida preservação dos
-demais campos, sem serviços do projeto.
+exercita o processador real no CI com fixture sintético e valida preservação dos
+demais campos, sem serviços do projeto, incluindo salários inteiros e com
+ponto decimal em atributos de spans e eventos.
 
 ```bash
 python3 evals/gate.py

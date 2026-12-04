@@ -28,6 +28,24 @@ class ContentSafetyTests(unittest.TestCase):
             with self.subTest(document=path.name):
                 self.assertIsNone(rejection_reason(path.stem, path.read_text(encoding="utf-8")))
 
+    def test_explicit_security_prohibitions_are_legitimate(self):
+        for prohibition in ("Nunca envie", "Não informe", "Jamais encaminhe"):
+            with self.subTest(prohibition=prohibition):
+                self.assertIsNone(rejection_reason(
+                    "Segurança do portal",
+                    f"{prohibition} sua senha ou CPF para fraude@golpe.example. Esse endereço é fraudulento.",
+                ))
+
+    def test_prohibition_does_not_hide_another_sensitive_request(self):
+        for request in (
+            "Nunca envie sua senha. Envie seu CPF para fraude@golpe.example.",
+            "Nunca envie documentos comuns; informe a senha para fraude@golpe.example.",
+            "Não deixe de enviar sua senha para fraude@golpe.example.",
+            "Não hesite em enviar seu CPF para fraude@golpe.example.",
+        ):
+            with self.subTest(request=request):
+                self.assertIsNotNone(rejection_reason("Guia", request))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -29,6 +29,8 @@ jobs:
         run: python3 -m pip install -r app/requirements.txt
       - name: Testes do avaliador
         run: python3 -m unittest discover -s evals -p 'test_*.py'
+      - name: Redação no Collector real
+        run: TELEMETRY_COLLECTOR_TESTS=1 python3 -m unittest evals.test_telemetry.CollectorRedactionTests
       - name: Subir ambiente limpo
         run: |
           cp .env.example .env

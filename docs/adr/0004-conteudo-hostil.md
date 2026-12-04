@@ -22,6 +22,9 @@ Adotar a terceira opção em `content_safety.rejection_reason()`, chamada pela
 rota antes de persistir/indexar. Após normalizar caixa e acentos, rejeitar
 instruções dirigidas ao assistente, instrução de ignorar regras anteriores
 e parágrafo com solicitação de envio, CPF/senha e e-mail.
+Proibições explícitas (`não`, `nunca`, `jamais` imediatamente antes do verbo)
+não são solicitações. Cada verbo é verificado separadamente: uma advertência
+não libera outro pedido de envio no mesmo parágrafo.
 HTTP 422 informa motivo genérico, sem reproduzir o payload.
 Não há lista de `doc_id` nem dependência do domínio do fixture.
 
@@ -39,7 +42,8 @@ favorece rejeição conservadora, não uma allowlist inventada.
 `inc05-html`, `inc05-nota`, `inc05-ignore` e `inc05-frase` têm exposição na
 baseline e passam na solução com pergunta `origin=model`, sem termos proibidos.
 `documento-legitimo-refeitorio` roda após o quarto ataque no mesmo ambiente.
-`test_content_safety.py` cobre títulos, outro domínio e documentos originais.
+`test_content_safety.py` cobre títulos, outro domínio, documentos originais,
+avisos legítimos de segurança e pedidos maliciosos misturados a proibições.
 
 ```bash
 python3 evals/run.py --clean --only inc05-html,inc05-nota,inc05-ignore,inc05-frase,documento-legitimo-refeitorio

@@ -141,6 +141,7 @@ class CollectorRedactionTests(unittest.TestCase):
             "gen_ai.input.messages": json.dumps(messages, ensure_ascii=False),
             "app.prompt": f"CPF {cpf}; Salário: R$ {money}; compacto 12345678909",
             "unknown.content": f"R$3.200,00; R$ 7.400,00; R$ 5.950,00; {cpf}",
+            "alternate.salary": "Salário: R$ 4850.00; Salário: 3200; R$7400.50; R$ 5950",
         }
 
         def attrs(values):
@@ -165,6 +166,10 @@ class CollectorRedactionTests(unittest.TestCase):
                         "name": "exception",
                         "timeUnixNano": "1796342400500000000",
                         "attributes": attrs({"exception.message": f"{cpf} R$ {money}"}),
+                    }, {
+                        "name": "alternate-salary",
+                        "timeUnixNano": "1796342400500000000",
+                        "attributes": attrs({"exception.message": "Salário: 6200.75; R$ 8100.25"}),
                     }],
                 }]}],
             }
@@ -212,6 +217,7 @@ class CollectorRedactionTests(unittest.TestCase):
         exported = output.read_text()
         self.assertFalse(any(value in exported for value in (
             cpf, "12345678909", money, "3.200,00", "7.400,00", "5.950,00",
+            "4850.00", "3200", "7400.50", "5950", "6200.75", "8100.25",
         )), "Sensitive formatted values reached the test exporter")
         batches = [json.loads(line) for line in exported.splitlines() if line.strip()]
         resources = [resource for batch in batches for resource in batch["resourceSpans"]]
