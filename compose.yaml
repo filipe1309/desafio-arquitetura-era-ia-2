@@ -2,8 +2,7 @@ services:
   provider-fake:
     build: ./provider-fake
     env_file:
-      - path: .env
-        required: false
+      - .env
     ports:
       - "8090:8090"
 
@@ -36,8 +35,7 @@ services:
   app:
     build: ./app
     env_file:
-      - path: .env
-        required: false
+      - .env
     environment:
       APP_ENV: production
       DATABASE_URL: postgresql://vereda:vereda@postgres:5432/vereda
