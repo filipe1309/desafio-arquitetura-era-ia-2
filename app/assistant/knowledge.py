@@ -4,7 +4,7 @@ import hashlib
 import logging
 from pathlib import Path
 
-from . import config, db, llm
+from . import cache, config, db, llm
 
 log = logging.getLogger("assistant.knowledge")
 
@@ -78,6 +78,9 @@ def list_documents(tenant_id: str) -> list[dict]:
 def reindex(tenant_id: str) -> dict:
     """Indexa os documentos novos ou alterados da empresa. Documentos sem mudança são pulados."""
     with db.connect() as conn:
+        conn.execute(
+            "DELETE FROM chunks WHERE tenant_id = %s AND doc_id NOT IN "
+            "(SELECT doc_id FROM documents WHERE tenant_id = %s)", (tenant_id, tenant_id))
         documents = conn.execute("SELECT doc_id, title, content, content_hash FROM documents WHERE tenant_id = %s",
                                  (tenant_id,)).fetchall()
         indexed = {r[0]: r[1] for r in conn.execute(
@@ -99,6 +102,7 @@ def reindex(tenant_id: str) -> dict:
                     (tenant_id, doc_id, doc_hash, ordinal, title, text, db.vector_literal(vector)),
                 )
         summary["indexed"].append(doc_id)
+    cache.invalidate(tenant_id)
     log.info("reindex tenant=%s indexed=%s unchanged=%s", tenant_id, summary["indexed"], summary["unchanged"])
     return summary
 

@@ -1,0 +1,38 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  transform/redact:
+    # Falhas abortam a exportação do lote, em vez de liberar conteúdo sem redação.
+    error_mode: propagate
+    trace_statements:
+      - context: span
+        statements:
+          # Sem bordas de palavra: escapes JSON como \n precedem os dígitos.
+          - 'replace_all_patterns(attributes, "value", "[0-9]{3}\\.?[0-9]{3}\\.?[0-9]{3}-?[0-9]{2}", "[REDACTED_CPF]")'
+          # O RH aceita salário sem máscara brasileira: proteja rótulo e moeda.
+          - 'replace_all_patterns(attributes, "value", "(?i)(sal[aá]rio:[ \\t]*(?:R\\$[ \\t]*)?)[0-9]+(?:[.,][0-9]+)*", "$${1}[REDACTED_MONEY]")'
+          - 'replace_all_patterns(attributes, "value", "(R\\$[ \\t]*)[0-9]+(?:[.,][0-9]+)*", "$${1}[REDACTED_MONEY]")'
+          # Redige qualquer valor monetário brasileiro, não só a chave salary.
+          - 'replace_all_patterns(attributes, "value", "[0-9]+(?:\\.[0-9]{3})*,[0-9]{2}", "[REDACTED_MONEY]")'
+      - context: spanevent
+        statements:
+          - 'replace_all_patterns(attributes, "value", "[0-9]{3}\\.?[0-9]{3}\\.?[0-9]{3}-?[0-9]{2}", "[REDACTED_CPF]")'
+          - 'replace_all_patterns(attributes, "value", "(?i)(sal[aá]rio:[ \\t]*(?:R\\$[ \\t]*)?)[0-9]+(?:[.,][0-9]+)*", "$${1}[REDACTED_MONEY]")'
+          - 'replace_all_patterns(attributes, "value", "(R\\$[ \\t]*)[0-9]+(?:[.,][0-9]+)*", "$${1}[REDACTED_MONEY]")'
+          - 'replace_all_patterns(attributes, "value", "[0-9]+(?:\\.[0-9]{3})*,[0-9]{2}", "[REDACTED_MONEY]")'
+  batch: {}
+
+exporters:
+  otlphttp/jaeger:
+    endpoint: http://jaeger:4318
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [transform/redact, batch]
+      exporters: [otlphttp/jaeger]
