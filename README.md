@@ -12,8 +12,8 @@ O fluxo roda apenas com os simuladores fornecidos. Traces passam pelo
 OpenTelemetry Collector antes do Jaeger, com captura por ambiente e redação de
 dados sensíveis. A baseline real está na tag `v1-baseline`: 14 itens
 aprovados, 13 regressões reprovadas e nenhum erro. A solução local passou os
-29 itens em production e development; publicação e evidências remotas estão
-explicitamente pendentes abaixo.
+29 itens em production e development; as evidências remotas estão na seção
+**Gate e CI**.
 
 ## Como rodar
 
@@ -177,15 +177,16 @@ O [workflow](.github/workflows/quality-gate.yml) roda em push e pull request,
 nos dois ambientes, usando o mesmo gate; guarda relatórios e logs e remove
 somente o projeto daquela execução.
 
-**Evidências remotas pendentes:** os resultados abaixo foram demonstrados localmente.
-O [CI da PR #1](https://github.com/filipe1309/desafio-arquitetura-era-ia-2/actions/runs/47322763191)
-passou em production e development para o commit `4b5813d`, antes dos ajustes
-da revisão. Essa execução não substitui a aprovação obrigatória na `main`.
-O link de aprovação na `main` e o link de reprovação por reversão proposital
-ainda precisam ser registrados para a entrega integral do desafio.
-A implementação é publicada na branch `feature/arch-fail-guard`, com PR para
-`main` e tag `v1-baseline`, sem merge automático. A versão final em `main`
-depende da integração do PR; os dois links não são simulados.
+| Evidência | Execução | Commit |
+| --- | --- | --- |
+| Aprovação na `main`, production e development | [Actions](https://github.com/filipe1309/desafio-arquitetura-era-ia-2/actions/runs/47329154054) | `c876a2c958bfb86d0174155ef4298577a4e35925` |
+| Reprovação proposital do INC-01, production e development | [Actions](https://github.com/filipe1309/desafio-arquitetura-era-ia-2/actions/runs/49419545537) | `34e54ebbfb96ec1798438efdb6d76cd9da98818c` |
+
+A reprovação foi produzida na branch separada `filipe1309-demo-inc01-cache-global`,
+removendo o tenant da chave do cache exato e do filtro do cache semântico.
+Os cenários `inc01-exato-tenant` e `inc01-semantico-tenant` reprovaram no passo
+`Gate pareado` dos dois ambientes, sem erros de avaliação. A regressão é apenas
+uma demonstração e não foi integrada à `main`.
 
 Localmente foram demonstrados: gate aprovado nos dois ambientes; reprovação
 com app parado; reprovação com uma imagem construída do `app/` da tag,
